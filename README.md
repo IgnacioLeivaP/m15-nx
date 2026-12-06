@@ -83,9 +83,9 @@ collects the right files into `input\captures` with `tools/collect_captures.py`,
 each one against the hashes in `install/games/mtg15.json`. This is the long, manual part of the
 installation: you have to play through enough of the game for every shader to appear.
 
-### 5. Optional: name, author, icon and language
+### 5. Optional: name, icon and language
 
-Open `settings.ini` with Notepad to change the name and author shown in the Homebrew Menu,
+Open `settings.ini` with Notepad to change the name shown in the Homebrew Menu (the author is always Nispero),
 the path of the icon, or the language (`system` uses the console's). You can change them later
 and run `build.bat` again: only the NRO is rebuilt, in a few minutes.
 

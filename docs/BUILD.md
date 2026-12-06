@@ -23,9 +23,9 @@ with dumping turned on, and `tools/collect_captures.py --out input\captures` kee
 files whose size and SHA-256 match the profile. The from-scratch traversal of the game needed
 to see all 211 shaders is not fully validated.
 
-`settings.ini` controls `name`, `author`, `icon` and `language`. Save as UTF-8 for
+`settings.ini` controls `name`, `icon` and `language` (the author is always Nispero). Save as UTF-8 for
 accents and ñ. Supported languages are `system`, `en`, `es`, `fr`, `de`, `it`, `ja`,
-`pt`, `ko`, and `ru`. The installer also accepts `--name`, `--author`, `--icon`, and
+`pt`, `ko`, and `ru`. The installer also accepts `--name`, `--icon`, and
 `--language` to override the file.
 
 ## Build and resume

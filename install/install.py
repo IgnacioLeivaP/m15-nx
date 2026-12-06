@@ -679,7 +679,7 @@ class Installer:
         self.run(cmd, what="configure for the console")
         self.run([self.cmake, "--build", build, "-j", str(self.args.jobs)], what="compile mtg15.nro")
         if not self.dry:
-            self.write_nacp_title(os.path.join(build, self.game["nro"]), self.args.name, self.args.author)
+            self.write_nacp_title(os.path.join(build, self.game["nro"]), self.args.name, "Nispero")
             self.record_build_language(language)
 
     # --- 9. assemble ---------------------------------------------------------------------------------------------
@@ -937,7 +937,6 @@ def main(argv=None):
     ap.add_argument("--input", default=os.path.join(REPO, "input"))
     ap.add_argument("--settings", default=os.path.join(REPO, "settings.ini"))
     ap.add_argument("--name")
-    ap.add_argument("--author")
     ap.add_argument("--nvk-sdk")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--offline", action="store_true", help="use installed dependencies without fetching")
@@ -957,7 +956,6 @@ def main(argv=None):
     try:
         settings = read_settings(args.settings)
         args.name = args.name or settings.get("name") or "Magic 2015"
-        args.author = args.author or settings.get("author") or "Nispero"
         if args.language is None and settings.get("language"):
             args.language = settings["language"]
             if args.language not in ("system", "en", "es", "fr", "de", "it", "ja", "pt", "ko", "ru"):
@@ -1042,7 +1040,7 @@ def run_install(inst):
     markers = pathlib.Path(inst.root, ".done")
     markers.mkdir(parents=True, exist_ok=True)
     redo = set((args.redo or "").split(","))
-    metadata = (args.language, args.name, args.author, sha256(args.icon) if args.icon else None)
+    metadata = (args.language, args.name, "Nispero", sha256(args.icon) if args.icon else None)
     inputs = tuple(dlc["sha256"] for dlc, _ in inst.dlc)
     recipe = hashlib.sha256()
     for folder in ("app", "tools", "install", "sdk"):

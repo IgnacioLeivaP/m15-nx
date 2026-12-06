@@ -22,6 +22,7 @@ Toolchain: Windows 11, Visual Studio 2022 Build Tools (its CMake, Ninja and clan
 | DLC package copied to the SD folder | Passed: byte-identical |
 | Button textures | Drawn by the public tool (geometric drawings); they differ from the file of the tested build |
 | Changing name (with ñ/accents), author and icon, then running `build.bat` again | Passed: only the NRO is relinked (about two minutes); UTF-8 name read back in all 16 language entries |
+| The author is fixed (2026-12-06): `settings.ini` has no author line and an old `author = ...` line is ignored | Passed: `build.bat` relinked the NRO and every language entry of its NACP reads `Nispero` |
 | `build.bat --check --only verify,stage,codegen` with no captures (first step of the capture guide) | Passed; a full `--check` without captures stops and names the first missing one |
 | Source audits (`tools/check_clean.py`, `tools/check_includes.py`) | Passed |
 

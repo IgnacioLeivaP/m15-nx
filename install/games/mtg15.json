@@ -1214,5 +1214,13 @@
       "size": 672,
       "sha256": "07af95a6d9002ee061f3cb01cc90d848e4f97417c5f6efc309941c78e1dd01b8"
     }
-  ]
+  ],
+  "base_package": {
+    "size": 981934080,
+    "sha256": "60eca4b2cbf2b13ea8355000b576c23a1b2b7f0972ea5b19979fdae676c7d8db"
+  },
+  "tu_package": {
+    "size": 129540096,
+    "sha256": "bd8f05a0eb8091af2ad8e7ffd9fa0522837156eb3305ba5d80c63ec6ae46768b"
+  }
 }

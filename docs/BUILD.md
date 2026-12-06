@@ -1,54 +1,64 @@
-# Building the 2015 source release
+# Building Magic 2015 for Switch
 
-For first-time installation, follow the [numbered README steps](../README.md#start-here).
-Prepare original files and dependencies first, build next, then copy only the generated
-installation to the SD card. Commands with `^` use Windows **cmd.exe**, not PowerShell.
-Other Xbox 360 years are linked in the [series index](../README.md#other-magic--duels-ports-for-nintendo-switch).
+Follow the Windows setup in the [README](../README.md#start-here). Other Xbox 360 years are
+linked in the [series index](../README.md#other-magic--duels-ports-for-nintendo-switch). Keep the source and work paths
+within 75 characters. A complete run normally uses up to four compile jobs.
 
-Start with [CAPTURES.md](CAPTURES.md): it includes the PC bootstrap, capture/rebuild loop
-and collector. Only continue to the full Switch installer after all required hashes match.
+## Inputs
 
-The game stores data in encrypted ZED archives. The port's executable can read them, but
-this repository has no offline ZED decryptor. Runtime captures are therefore explicit user
-inputs; the installer must not be described as a complete automatic bootstrap from ZED.
+| Folder | Contents |
+| --- | --- |
+| `input/` | Original base game STFS and Title Update 0.0.6.2 STFS, plus optional Garruk's Revenge STFS |
+| `input/captures/lua/` | Three original runtime Lua chunks |
+| `input/captures/shader/` | 211 original runtime shader containers |
+| `input/captures/texture/` | Two original converted texture dumps |
 
-## Capture inputs
+The game profile lists the exact names and SHA-256 fingerprints. The checks also cover
+the extracted XEX, XEXP and ZED files. The game stores its data in encrypted ZED archives that
+the port's executable can read but this repository cannot decrypt offline, so the captures are
+explicit inputs. [CAPTURES.md](CAPTURES.md) explains how to make them: `build.bat --out
+output-capture --only verify,stage,codegen` prepares a PC capture build without any capture
+(the `verify` step only asks for captures when the selected steps use them), the PC game runs
+with dumping turned on, and `tools/collect_captures.py --out input\captures` keeps only the
+files whose size and SHA-256 match the profile. The from-scratch traversal of the game needed
+to see all 211 shaders is not fully validated.
 
-The [complete capture guide](CAPTURES.md) lists the required original build, commands and
-output paths. The executable image supplies a shader seed; runtime runs supply missing
-containers, three original Lua chunks and two converted textures. `tools/collect_captures.py`
-normalizes numbered Lua dumps, verifies sizes/SHA256 and reports missing files. It does not
-decrypt ZED archives or automatically traverse the game. Success is 3 Lua, 211 shaders and
-2 textures matching `install/games/mtg15.json`. The from-scratch traversal is not fully validated.
+`settings.ini` controls `name`, `author`, `icon` and `language`. Save as UTF-8 for
+accents and ñ. Supported languages are `system`, `en`, `es`, `fr`, `de`, `it`, `ja`,
+`pt`, `ko`, and `ru`. The installer also accepts `--name`, `--author`, `--icon`, and
+`--language` to override the file.
 
-## Pipeline
+## Build and resume
 
-1. Verify original XEX, TU patch, ZED/metadata files, optional DLC and supplied captures.
-2. Copy verified files and source into a separate work tree. Originals are read only.
-3. Generate the texture overrides and three current Lua wrappers from the user's captures.
-4. Pack the staged game into `game_root.nxpack` and `.nxidx`.
-5. Build/reuse a host ReXGlue generator, then generate game C++. No 2012 worker patch or
-   another game's post-codegen hot-function pipeline is applied.
-6. Translate captured shader containers with XenosRecomp, SPIRV-Cross and uam, optimize
-   the GLSL, and create the external shader package and release cache table.
-7. Configure/build the native Switch NRO with Renut/deko3d, LTO off by default.
-8. Assemble the SD folder and its SHA256 manifest.
+Run `build.bat` or use `build.bat --check --offline` to validate your inputs and
+programs first. By default the full build fetches ReXGlue SDK v0.10.0 libraries, the
+pinned renut-nx sources and overlay, DXC v1.9.2607 and SPIRV-Cross vulkan-sdk-1.3.296.0.
+For offline builds, use `--offline` with local dependencies already available. The
+installer accepts `--sdk`, `--thirdparty`, `--spirv-cross-source` and optional prebuilt
+host tools via `--rexglue`, `--xenos-recomp` and `--deko-tools`.
 
-The public SDK adds `REXGLUE_OUTPUT_ROOT` so its build products can go into the external
-work tree instead of `sdk/out/` inside the source repository. Its current 2015 runtime
-changes and the port's November 13 Lua/life hooks are preserved. A diagnostic forced win
-only activates when explicitly enabled or invoked; it is off by default.
+The overlay (`install/thirdparty_overlay/`) holds the nine files this port changes in renut-nx's
+plume, uam and XenosRecomp. Two of them matter for the duel: XenosRecomp turns the Xenos jumps back
+of the six duel-table shaders into `do { } while` loops; without that they become a state machine
+that hangs the console's GPU as soon as a duel starts.
 
-## Source packaging
+The shader step also gives the alpha-tested pixel shaders their early alpha test
+(`tools/renut_early_alpha.py`, each copy self-checked against the original) and moves the discard
+of shaders with a loop to the end of `main()` (`tools/deko3d_glsl_opt.py`, pass `loopkill`), as in
+the build tested on the console. The translated shaders go into `deko3d_glsl.bin` next to the NRO.
 
-`py -3 tools/make_release_zip.py --version v1.0.0` runs source-cleanliness and include
-checks before creating the ZIP outside the repository. Original .ZED/.XEX/.XEXP files,
-runtime captures, generated Lua/C++, shaders, NRO, packs and game art must stay outside
-this tree. See VALIDATION.md for current results and limits.
+Advanced users can pass extracted inputs with `--data`, `--xexp`, `--tu` and
+`--dlc`, and override the three capture paths with `--lua-dump`, `--shader-dump`
+and `--texture-dump`. Use `--list-steps` to see the build stages. Completed stages
+are recorded in `output/work/.done/`. See `output/build.log` for commands and errors.
+Set `MTG15_MAKE` to the path of native mingw32-make.exe to use it in a fresh work
+directory when native Ninja is unavailable.
+
+The result is `output/switch/mtg15-nx/` and a SHA-256 manifest.
 
 ## Language and Switch-only controls
 
-Pass `--language es` to build Spanish into the NRO. Available codes are `system`, `en`,
+Set `language = es` in `settings.ini` (or pass `--language es`) to build Spanish into the NRO. Available codes are `system`, `en`,
 `es`, `fr`, `de`, `it`, `ja`, `pt`, `ko`, `ru`. A fresh build defaults to `system`.
 Before CMake configuration, the installer updates both staged configuration templates;
 CMake embeds them in the NRO. Assembly writes the same language to mtg15.toml.
@@ -58,4 +68,3 @@ menu preferences do not override the system/build language choice.
 
 The texture override always uses Nintendo Switch glyphs. Xbox/PlayStation selection is
 not part of this Switch-specific port.
-

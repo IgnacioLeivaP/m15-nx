@@ -2015,12 +2015,38 @@ PASSES = [
     ('gpr32', pass_gpr32),
     ('bonesel', pass_bonesel),
     ('aw4', pass_aw4),
+    ('loopkill', None),  # set below (pass_loopkill)
 ]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# pass: loopkill — no discard inside a loop (MTG 2015, 2026-11-11)
+
+def pass_loopkill(text):
+    """A pixel shader whose main() has a loop (XenosRecomp's control-flow state machine, `for (;;)` after SPIRV-Cross)
+    and discards inside it: each discard sets a flag and main() discards once, at its end. MTG 2015's six duel-table
+    shaders (the only ones with a loop and a discard) hung the console's GPU (a fence never signalled) as soon as they
+    ran: on Maxwell, threads killed inside the loop's divergent control flow leave the warp waiting forever. Same
+    result: nothing after the discard has side effects, only the colour output, which the final discard drops."""
+    span = main_span(text)
+    if not span or 'discard;' not in text[span[0]:span[1]] or 'dk_loop_kill' in text:
+        return text
+    body = text[span[0]:span[1]]
+    if not re.search(r'\bfor \(;;\)|\bwhile \(true\)|\bdo\s*\n?\s*\{', body):
+        return text
+    if re.search(r'\breturn\s*;', body):
+        return text  # a return would skip the final discard
+    body = body.replace('discard;', 'dk_loop_kill = true;')
+    body = '\n    bool dk_loop_kill = false;' + body.rstrip() + '\n    if (dk_loop_kill)\n    {\n        discard;\n    }\n'
+    return text[:span[0]] + body + text[span[1]:]
+
+
+PASSES[-1] = ('loopkill', pass_loopkill)
 DEFAULT = ','.join(name for name, _ in PASSES)
 
 
 # The passes for one stage only.
-STAGE_OF = {'bonesel': 'vert', 'aw4': 'vert', 'lightbranch': 'frag', 'nullps': 'frag', 'gpr32': 'frag', 'earlyz': 'frag', 'txq': 'frag', 'alpha': 'frag', 'alphamask': 'frag', 'earlyhoist': 'frag', 'tess': 'vert', 'vsout': 'vert', 'vszero': 'vert', 'pszero': 'frag'}
+STAGE_OF = {'loopkill': 'frag', 'bonesel': 'vert', 'aw4': 'vert', 'lightbranch': 'frag', 'nullps': 'frag', 'gpr32': 'frag', 'earlyz': 'frag', 'txq': 'frag', 'alpha': 'frag', 'alphamask': 'frag', 'earlyhoist': 'frag', 'tess': 'vert', 'vsout': 'vert', 'vszero': 'vert', 'pszero': 'frag'}
 
 
 def optimise(text, passes=DEFAULT, stage=None, name=None):

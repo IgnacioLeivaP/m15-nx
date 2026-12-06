@@ -482,7 +482,7 @@ if(REXGLUE_PLATFORM_SWITCH)
     # The homebrew menu's entry: name, author, version and icon (app/icon.jpg, 256x256 JPEG, when the project has one).
     set(MTG15_VERSION "1.0.0" CACHE STRING "NRO display version" FORCE)
     # The icon is the user's: `install.py --icon <imagen>` copies it to out/icon.jpg before configuring. An
-    # app/icon.jpg in the tree (never committed) wins; without either, the NRO is built with no icon at all.
+    # app/icon.jpg in the tree (never committed) wins; otherwise devkitPro supplies the default icon.
     set(_mtg15_icon "")
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icon.jpg")
         set(_mtg15_icon ICON "${CMAKE_CURRENT_SOURCE_DIR}/icon.jpg")

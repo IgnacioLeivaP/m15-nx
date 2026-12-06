@@ -114,6 +114,23 @@ function(rex_resolve_version out_var)
     endif()
 
     find_program(GIT_EXECUTABLE git)
+    # Fork addition: this SDK is a folder of a game port's repository (or of a downloaded ZIP). The tags there are
+    # the port's versions, not the SDK's: use git only when the SDK is the top of its own checkout.
+    if(GIT_EXECUTABLE)
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} rev-parse --show-toplevel
+            WORKING_DIRECTORY "${ARG_SOURCE_DIR}"
+            OUTPUT_VARIABLE rex_git_top
+            ERROR_QUIET
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            RESULT_VARIABLE rex_git_top_rc)
+        get_filename_component(rex_git_top "${rex_git_top}" REALPATH)
+        get_filename_component(rex_source_real "${ARG_SOURCE_DIR}" REALPATH)
+        if(NOT rex_git_top_rc EQUAL 0 OR NOT rex_git_top STREQUAL rex_source_real)
+            set(${out_var} "${ARG_FLOOR_MAJOR}.${ARG_FLOOR_MINOR}.0" PARENT_SCOPE)
+            return()
+        endif()
+    endif()
     if(NOT GIT_EXECUTABLE)
         rex_compute_version(result
             FLOOR_MAJOR ${ARG_FLOOR_MAJOR}

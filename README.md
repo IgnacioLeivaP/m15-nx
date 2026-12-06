@@ -11,6 +11,7 @@ game files and installation steps. Check the requirements in the linked guide be
 | Duels of the Planeswalkers (2009) | Xbox 360 + required PC data | [m09-nx](https://github.com/IgnacioLeivaP/m09-nx#start-here) |
 | Magic 2012 | Xbox 360 | [m12-nx](https://github.com/IgnacioLeivaP/m12-nx#start-here) |
 | Magic 2013 | Xbox 360 | [m13-nx](https://github.com/IgnacioLeivaP/m13-nx#start-here) |
+| Magic 2014 | Xbox 360 | [m14-nx](https://github.com/IgnacioLeivaP/m14-nx#start-here) |
 | Magic 2015 | Xbox 360 | [m15-nx](https://github.com/IgnacioLeivaP/m15-nx#start-here) |
 <!-- magic-series:end -->
 
@@ -23,83 +24,91 @@ code, translated shader cache, data pack, DLC or NRO is distributed.** Supply yo
 
 ## Start here
 
-This is the **Xbox 360** 2015 source port. It needs a PC capture pass before the Switch
-installation can be built. Follow these steps in order:
+In short: install the programs once, put your game files and your PC captures in `input`,
+double-click `build.bat`, copy the result to the SD card.
 
-1. [Prepare the tools and original game](#step-1--check-requirements).
-2. [Obtain and verify the captures](#step-2--obtain-the-pc-captures): PC build → run → rebuild
-   as needed → collect **3 Lua, 211 shaders and 2 textures**.
-3. [Build the Switch installation](#step-3--build-the-switch-installation), choosing its language.
-4. [Copy to SD and launch](#step-4--copy-to-sd-and-launch).
+### 1. Install the programs (only once)
 
-## Why this game needs a capture pass
+Open **PowerShell** and run these lines one by one (or install the same programs by hand):
 
-The 2012/2013 offline WAD installation recipe does not apply. This installer also needs
-three decrypted Lua chunks, 211 shader containers from the executable image and runtime captures and two converted textures
-from your own copy of this exact game build. The profile in `install/games/mtg15.json`
-contains their fingerprints, not their contents. It does not decrypt ZED archives.
-
-This release is intended for users who can supply those runtime captures. Automatic
-capture collection and a complete bootstrap from just the encrypted game packages are
-not implemented. Follow the [capture guide](docs/CAPTURES.md), including PC staging/codegen,
-shader seeding, PC build commands, runtime dumping and hash verification.
-
-## Step 1 — check requirements
-
-- Windows, Python 3.9+, CMake 3.25+, native Windows Ninja, LLVM clang, and bash.
-- devkitPro: devkitA64, libnx, deko3d.
-- `py -3 -m pip install Pillow==11.3.0 numpy xxhash zstandard` (Pillow version tested locally).
-- The original base XEX, chosen TU patch, 13 ZED files and metadata listed in the profile.
-- Optional: your Garruk's Revenge STFS package and an NRO icon.
-- SDK libraries filled with `tools/fetch_thirdparty.py --source <local SDK checkout>`, or
-  fetched separately by that tool. Network access is not part of running the installer.
-- Port-compatible `plume`, `uam`, `imgui`, `reblue-XenosRecomp` with submodules and DXC,
-  supplied through `--thirdparty`. See [THIRD_PARTY.md](THIRD_PARTY.md).
-- SPIRV-Cross sources for host shader tools, or the optional prebuilt tool arguments.
-
-## Step 2 — obtain the PC captures
-
-Follow [docs/CAPTURES.md](docs/CAPTURES.md) before running the full installer. It explains
-how to prepare a PC capture build without already having the captures, then select and
-verify them with `tools/collect_captures.py`. Continue only when its report says **3/3 Lua,
-211/211 shaders, 2/2 textures**. No complete automatic traversal is supplied.
-
-## Step 3 — build the Switch installation
-
-Open **cmd.exe** in the current repository root. The `^` continuations below are cmd syntax.
-Replace example paths with your own. Use a fresh output folder outside the source and a
-different folder from the PC capture build:
-
-```bat
-py -3 install/install.py --game mtg15 ^
-  --data "C:\my-game-with-TU" --xexp "C:\my-game-with-TU\default.xexp" ^
-  --lua-dump "C:\mtg15-captures\lua" --shader-dump "C:\mtg15-captures\shader" ^
-  --texture-dump "C:\mtg15-captures\texture" ^
-  --thirdparty "C:\port-dependencies" --spirv-cross-source "C:\SPIRV-Cross" ^
-  --out "C:\mtg15-output" --language es --jobs 6
+```powershell
+winget install Python.Python.3.12
 ```
 
-`--language es` builds Spanish into the NRO and writes matching startup settings.
-Choices: `system`, `en`, `es`, `fr`, `de`, `it`, `ja`, `pt`, `ko`, `ru`.
-Without the option a fresh build follows the Switch system language. Partial build/package
-runs retain the previous selection; change it with the `nro` step, not just `assemble`.
-Button glyphs are always Nintendo Switch, with no style selector.
+```powershell
+winget install Git.Git
+```
 
-`--dlc <folder>` and `--icon <image>` are optional. `--help`, `--list-steps`, `--dry-run`
-and `--only verify` describe or check the inputs. Use output/staging folders outside this
-repository and a fresh work tree for a full installation. `--rexglue`, `--xenos-recomp`
-and `--deko-tools` can reuse existing compatible host tools.
+```powershell
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.Llvm.Clang --includeRecommended"
+```
 
-The installer checks hashes, stages the game, builds the current menu wrappers, generates
-Switch glyph overrides from your own captured textures and the port's geometric drawings,
-translates shaders, packs the data, generates C++, builds the NRO and writes
-`switch/mtg15-nx/` with a SHA256 manifest.
+(The Visual Studio Build Tools bring the C++ libraries, CMake, Ninja and clang the build uses.)
 
-## Step 4 — copy to SD and launch
+Then install **devkitPro** with its [graphical installer](https://github.com/devkitPro/installer/releases)
+(the `devkitProUpdater` `.exe`): keep the default folder `C:\devkitPro` and tick
+**Switch Development**.
 
-Copy that folder to `sdmc:/switch/` while
-preserving your saves. Use title takeover (hold R while opening an installed game);
-Album applet mode does not provide enough memory.
+Restart the PC after installing everything. `build.bat` installs the Python packages it needs
+and downloads the build dependencies by itself (about 1.5 GB, only the first time).
+
+### 2. Download this project
+
+Download the source ZIP of the latest release (or **Code → Download ZIP**) and extract it to a
+**short folder without special letters**, for example `C:\m15-nx` (long paths such as the
+Downloads folder can break the compiler).
+
+### 3. Put your game files in `input`
+
+Copy into the `input` folder, **as they are** (whole folders are fine):
+
+| What | File | Needed |
+|---|---|---|
+| The game (XBLA) | the package `49843AEB801133A0B9C2CC1921F5DFA883516DB858`, about 982 MB | yes |
+| Title Update 0.0.6.2 | `tu00000002_00000000`, about 130 MB | yes |
+| DLC Garruk's Revenge | the package `DBB7D1492AC2D3C0C285E46E4547CB4D298C13DE58`, about 67 MB | no |
+| Your icon for the Homebrew Menu | `icon.png` or `icon.jpg`, any size | no |
+
+Compressed files (`.zip`, `.7z`) must be extracted first. Every file is checked by its
+SHA-256; modified copies are rejected. The exact hashes are in
+[install/games/mtg15.json](install/games/mtg15.json).
+
+### 4. Add your PC captures in `input\captures`
+
+Magic 2015 keeps its data in encrypted ZED archives that the installer cannot read. The build
+also needs files captured from your own copy of the game running on a PC: **3 Lua files,
+211 shader containers and 2 converted textures**. Follow the [capture guide](docs/CAPTURES.md):
+it builds a PC version of the port from your packages, runs it with dumping turned on and
+collects the right files into `input\captures` with `tools/collect_captures.py`, which checks
+each one against the hashes in `install/games/mtg15.json`. This is the long, manual part of the
+installation: you have to play through enough of the game for every shader to appear.
+
+### 5. Optional: name, author, icon and language
+
+Open `settings.ini` with Notepad to change the name and author shown in the Homebrew Menu,
+the path of the icon, or the language (`system` uses the console's). You can change them later
+and run `build.bat` again: only the NRO is rebuilt, in a few minutes.
+
+### 6. Double-click `build.bat`
+
+It checks the programs, your files and captures, downloads the dependencies the first time and
+builds everything. The first build takes a long time (one to several hours, depending on the PC);
+leave the window open. If it stops with an error, read the message, fix it and double-click
+`build.bat` again: the steps that already finished are not repeated. Everything is also written
+to `output\build.log` (attach it if you ask for help).
+
+### 7. Copy to the SD card and play
+
+Copy the `output\switch` folder to the root of the SD card (so the game ends up in
+`sdmc:/switch/mtg15-nx/`). When updating, copy over the old files and do not delete the folder on
+the SD card: your saves and settings live in it.
+
+Start the game with **title takeover**: hold **R** while you open any installed game, then pick
+Magic 2015 in the Homebrew Menu. From the Album it does not get enough memory.
+
+Advanced: `build.bat --check` only checks the programs and files; `--help` lists the other
+options. Technical details: [docs/BUILD.md](docs/BUILD.md); what was tested:
+[docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Current behavior and known limitations
 

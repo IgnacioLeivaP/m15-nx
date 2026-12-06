@@ -33,7 +33,7 @@ import re
 import sys
 
 MAX_BYTES = 5 << 20
-ZONA_VENDIDA = ('sdk/',)   # third-party code as-is: only binaries, data and sizes are checked
+ZONA_VENDIDA = ('sdk/', 'install/thirdparty_overlay/')   # third-party code as-is: only binaries, data and sizes are checked
 
 EXT_PROHIBIDAS = {
     '.zed', '.xex', '.xexp', '.xbe', '.xap', '.wad', '.nxpack', '.nxidx', '.pack', '.nsp', '.xci', '.nro', '.nso', '.nca',
@@ -164,6 +164,16 @@ def referencias(raiz):
     return list(dict.fromkeys(path for path in candidates if os.path.isdir(path)))
 
 
+def git_files(repo):
+    """Files Git tracks or would add (not ignored), or None outside a Git checkout."""
+    import subprocess
+    try:
+        out = subprocess.run(['git', '-C', repo, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+                             capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return sorted({p.decode('utf-8') for p in out.split(b'\0') if p and os.path.isfile(os.path.join(repo, p.decode('utf-8')))})
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--repo', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -175,14 +185,26 @@ def main():
     repo = os.path.abspath(a.repo)
 
     problemas = []
-    archivos = []
-    for base, dirs, files in os.walk(repo):
-        dirs[:] = sorted(d for d in dirs if d not in CARPETAS_IGNORADAS)
-        for d in dirs:
-            if d.lower() in CARPETAS_PROHIBIDAS:
-                problemas.append('forbidden folder: %s' % os.path.relpath(os.path.join(base, d), repo))
-        for nombre in sorted(files):
-            archivos.append(os.path.join(base, nombre))
+    listed = git_files(repo)
+    if listed is None:
+        archivos = []
+        for base, dirs, files in os.walk(repo):
+            dirs[:] = sorted(d for d in dirs if d not in CARPETAS_IGNORADAS | {"output", "deps"})
+            for d in dirs:
+                if d.lower() in CARPETAS_PROHIBIDAS:
+                    problemas.append('forbidden folder: %s' % os.path.relpath(os.path.join(base, d), repo))
+            for nombre in sorted(files):
+                rel = os.path.relpath(os.path.join(base, nombre), repo).replace(os.sep, '/')
+                if not rel.startswith('input/') or rel == 'input/README.txt':
+                    archivos.append(os.path.join(base, nombre))
+    else:
+        archivos = [os.path.join(repo, *rel.split('/')) for rel in listed]
+        for rel in listed:
+            parts = rel.split('/')
+            if any(part.lower() in CARPETAS_PROHIBIDAS for part in parts[:-1]):
+                problemas.append('forbidden folder: ' + rel)
+            if rel.startswith(('input/', 'deps/', 'output/')) and rel != 'input/README.txt':
+                problemas.append('private input or build output: ' + rel)
 
     hashes = {}
     powerpc = 0

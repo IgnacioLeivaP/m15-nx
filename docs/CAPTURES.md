@@ -5,54 +5,34 @@ Use your own game and Title Update. Do not download
 or redistribute another person's dumps. The game itself decrypts its ZED contents at runtime;
 the installer and capture collector do not decrypt ZED archives offline.
 
-## 1. Prepare the source and Windows tools
+## 1. Prepare the source, the programs and your packages
 
-Get the current repository (`git clone https://github.com/IgnacioLeivaP/m15-nx.git`, or
-Code → Download ZIP), not just the original v1.0.0 archive: the current source includes
-`tools/collect_captures.py` and this guide. Open an **x64 Visual Studio 2022 tools command
-prompt** with the Windows SDK, LLVM clang/clang++, native Windows CMake/Ninja and Python
-on PATH. The capture application needs a graphics driver supported by plume (Vulkan for
-the port's PC renderer). Commands below use **cmd.exe**, where `^` continues a line.
+Follow steps 1 to 3 of the [README](../README.md#start-here): install the programs, extract
+this project to a short folder (the examples use `C:\m15-nx`) and put your Xbox 360 packages,
+as they are, in `input\`. The installer extracts them itself and checks every file by SHA-256;
+STFS extraction does not decrypt the ZED archives inside. No Lua/shader/texture capture is
+needed for the next step.
 
-Install the Python modules and fill the SDK's dependencies once:
-
-```bat
-py -3 -m pip install Pillow==11.3.0 numpy xxhash zstandard
-py -3 tools/fetch_thirdparty.py
-```
-
-The fetcher uses the network; `--source "C:\local-rexglue-sdk"` instead copies from an
-existing SDK checkout with its submodules. Also prepare `C:\port-dependencies` containing
-the port-compatible `plume`, `uam`, `imgui` and `reblue-XenosRecomp`, including its submodules
-and DXC package. See [THIRD_PARTY.md](../THIRD_PARTY.md). Stock plume alone is not the
-Switch-compatible fork. Use the same compatible dependencies for capture and Switch builds.
-
-Put the extracted base files and TU data in `C:\my-game-with-TU`, with `default.xexp`
-from the selected TU. If your originals are STFS packages, the series' standalone
-[STFS extractor](https://github.com/IgnacioLeivaP/m13-nx/blob/main/tools/stfs_extract.py)
-can unpack them: save the script outside this repository and run
-`py -3 C:\tools\stfs_extract.py "C:\my-package" "C:\extracted-files"` separately
-for the base and TU packages. Copy the required extracted files to your input folder;
-STFS extraction does not decrypt the ZED archives inside. The
-expected filenames, sizes and SHA256 hashes are in [the profile](../install/games/mtg15.json).
-Keep originals unchanged. No Lua/shader/texture dumps are needed for the next step.
+For the commands below, open an **x64 Native Tools Command Prompt for VS 2022** (it puts the
+Windows SDK and the compiler libraries on PATH) and make sure `clang` and `clang++` from
+Visual Studio's LLVM component (`VC\Tools\Llvm\x64\bin`) and Python are on PATH. The capture
+application needs a graphics driver supported by plume (Vulkan for the port's PC renderer).
+Commands below use **cmd.exe**, where `^` continues a line.
 
 ## 2. Stage a PC capture build and generate the game code
 
-From the repository root, use a **new**, external output directory:
+From the project folder, use a separate output folder for the capture build:
 
 ```bat
-py -3 install/install.py --game mtg15 ^
-  --data "C:\my-game-with-TU" --xexp "C:\my-game-with-TU\default.xexp" ^
-  --thirdparty "C:\port-dependencies" --out "C:\mtg15-capture-build" ^
-  --only verify,stage,codegen --jobs 6
+cd /d C:\m15-nx
+build.bat --out output-capture --only verify,stage,codegen
 ```
 
-This verifies your original files, copies them and the port into the work tree, and builds
-or runs ReXGlue. It does **not** require the captures being collected. It produces generated
-C++ in `C:\mtg15-capture-build\stage\app\generated` and a decrypted executable image at
-`C:\mtg15-capture-build\stage\out\default_image.bin`. This image is produced from your
-XEX by codegen; it is not a decrypted copy of the ZED archives.
+This verifies your original files, downloads the pinned build dependencies the first time,
+copies the game and the port into the work tree and runs ReXGlue. It does **not** require the
+captures being collected. It produces generated C++ in `C:\m15-nx\output-capture\work\app\generated`
+and a decrypted executable image at `C:\m15-nx\output-capture\work\out\default_image.bin`. This
+image is produced from your XEX by codegen; it is not a decrypted copy of the ZED archives.
 
 ## 3. Seed the PC shader cache, then compile the capture application
 
@@ -60,8 +40,8 @@ Extract the shaders already present in that executable image:
 
 ```bat
 py -3 tools/renut_shader_dump.py ^
-  --image "C:\mtg15-capture-build\stage\out\default_image.bin" ^
-  --out "C:\mtg15-capture-build\stage\out\renut_shader_dump"
+  --image "C:\m15-nx\output-capture\work\out\default_image.bin" ^
+  --out "C:\m15-nx\output-capture\work\out\renut_shader_dump"
 ```
 
 The selected local image yielded **71 unique shader containers**, not all 211. The others
@@ -69,19 +49,19 @@ must be captured as the game creates or loads them. This initial cache avoids re
 all final captures before building the PC application.
 
 ```bat
-cmake -S "C:\mtg15-capture-build\stage\app" ^
-  -B "C:\mtg15-capture-build\stage\out\capture-pc" -G Ninja ^
+cmake -S "C:\m15-nx\output-capture\work\app" ^
+  -B "C:\m15-nx\output-capture\work\out\capture-pc" -G Ninja ^
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ ^
   -DCMAKE_C_FLAGS=-march=x86-64-v2 -DCMAKE_CXX_FLAGS=-march=x86-64-v2 ^
-  -DREXSDK_DIR="C:\sources\m15-nx\sdk" ^
-  -DREXGLUE_OUTPUT_ROOT="C:\mtg15-capture-build\stage\out\sdk-capture" ^
-  -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="C:\mtg15-capture-build\stage\out\capture-pc" ^
-  -DRENUT_SHADER_CAPTURE_DIR="C:\mtg15-capture-build\stage\out\capture-pc\shader_capture" ^
+  -DREXSDK_DIR="C:\m15-nx\sdk" ^
+  -DREXGLUE_OUTPUT_ROOT="C:\m15-nx\output-capture\work\out\sdk-capture" ^
+  -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="C:\m15-nx\output-capture\work\out\capture-pc" ^
+  -DRENUT_SHADER_CAPTURE_DIR="C:\m15-nx\output-capture\work\out\capture-pc\shader_capture" ^
   -DBANJO_RENUT_EARLY_ALPHA=OFF -DMTG15_RENUT_PORT_SHADERS=OFF
-cmake --build "C:\mtg15-capture-build\stage\out\capture-pc" --target mtg15 -j 6
+cmake --build "C:\m15-nx\output-capture\work\out\capture-pc" --target mtg15 -j 6
 ```
 
-Replace **`C:\sources\m15-nx\sdk`** with your current repository's actual `sdk` path.
+Replace `C:\m15-nx` with your own project folder if it is different.
 Keep the produced runtime DLLs beside `mtg15.exe`; the SDK's post-link step stages them.
 If CMake cannot find the Windows SDK, compiler, dependencies or DXC, resolve that error
 before continuing. Do not copy an executable or cache from a different Magic year.
@@ -89,12 +69,12 @@ before continuing. Do not copy an executable or cache from a different Magic yea
 ## 4. Run with dumping enabled
 
 ```bat
-"C:\mtg15-capture-build\stage\out\capture-pc\mtg15.exe" ^
-  --game_data_root="C:\mtg15-capture-build\stage\assets\game_root" ^
+"C:\m15-nx\output-capture\work\out\capture-pc\mtg15.exe" ^
+  --game_data_root="C:\m15-nx\output-capture\work\assets\game_root" ^
   --user_data_root="C:\mtg15-capture-profile" ^
   --mtg15_renderer=renut --audio_mute=true ^
   --mtg15_lua_dump=true --mtg15_renut_tex_dump=true ^
-  --renut_shader_capture_dir="C:\mtg15-capture-build\stage\out\capture-pc\shader_capture"
+  --renut_shader_capture_dir="C:\m15-nx\output-capture\work\out\capture-pc\shader_capture"
 ```
 
 Let startup finish, pass the press-start screen, and enter the main menu. Visit menus,
@@ -132,16 +112,16 @@ Run from the current source repository:
 
 ```bat
 py -3 tools/collect_captures.py ^
-  --lua-dump "C:\mtg15-capture-build\stage\out\capture-pc\lua_dump" ^
-  --shader-dump "C:\mtg15-capture-build\stage\out\renut_shader_dump" ^
-  --shader-dump "C:\mtg15-capture-build\stage\out\capture-pc\shader_capture" ^
-  --texture-dump "C:\mtg15-capture-build\stage\out\capture-pc\texdump" ^
-  --out "C:\mtg15-captures"
+  --lua-dump "C:\m15-nx\output-capture\work\out\capture-pc\lua_dump" ^
+  --shader-dump "C:\m15-nx\output-capture\work\out\renut_shader_dump" ^
+  --shader-dump "C:\m15-nx\output-capture\work\out\capture-pc\shader_capture" ^
+  --texture-dump "C:\m15-nx\output-capture\work\out\capture-pc\texdump" ^
+  --out "C:\m15-nx\input\captures"
 ```
 
 The collector recognizes the numbered Lua filenames, parses each Lua 5.1 chunk to remove
 padding, and checks **size and SHA256** against the profile. It copies only matching files
-to `C:\mtg15-captures\lua`, `shader` and `texture`. Originals are left untouched. Multiple
+to `C:\m15-nx\input\captures\lua`, `shader` and `texture`. Originals are left untouched. Multiple
 `--shader-dump` arguments combine sources. Rerunning preserves already collected matches;
 a different existing output file is never overwritten.
 
@@ -158,15 +138,9 @@ If progress stops, retain the report and logs: they identify which captures rema
 
 ## 7. Build the Switch installation
 
-Return to [the README's build step](../README.md#step-3--build-the-switch-installation).
-Use a **different, new** output folder for the full Switch installation, passing:
+With **Lua 3/3, shader 211/211 and texture 2/2** in `input\captures`, double-click `build.bat`
+([README step 6](../README.md#6-double-click-buildbat)). It uses its own output folder
+(`output\`), separate from `output-capture\`, and finds the captures in `input\captures`.
 
-```text
---lua-dump C:\mtg15-captures\lua
---shader-dump C:\mtg15-captures\shader
---texture-dump C:\mtg15-captures\texture
-```
-
-The capture tree already exists, so do not rerun the full installer's `stage` step over it.
 No captured files, decrypted image, generated game code or prepared SD folder belong in a
 public repository or release.

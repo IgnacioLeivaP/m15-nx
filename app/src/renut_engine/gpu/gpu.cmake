@@ -160,6 +160,7 @@ function(renut_xenos_shader_cache TARGET)
         PREFIX "${recomp_prefix}"
         CMAKE_ARGS
             -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}
             -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
             -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
             -DXENOS_RECOMP_RENUT=ON

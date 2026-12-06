@@ -1,6 +1,50 @@
-# Validation of the prepared 2015 source release
+# Validation of the public source release
 
-Checked on 2026-11-17. This is separate from the development package last built that day.
+## v1.1.0 — complete installation from scratch (2026-12-06)
+
+A clone of this repository, with the Xbox 360 packages copied unmodified into `input/` (base XBLA
+package, Title Update package and the Garruk's Revenge DLC package) and the 216 runtime captures in
+`input/captures/`, built with `build.bat` from a plain `cmd.exe`. Every dependency was downloaded by
+`tools/fetch_thirdparty.py`; nothing came from the development tree. The result was compared with
+the build tested on the console (November 17).
+
+Toolchain: Windows 11, Visual Studio 2022 Build Tools (its CMake, Ninja and clang 19), devkitPro
+(devkitA64, libnx, deko3d, uam), Python 3.9, Git for Windows.
+
+| Check | Result |
+|---|---|
+| Packages and captures found in `input/` by SHA-256; game and TU extracted | Passed |
+| Downloaded plume/uam/imgui/XenosRecomp + overlay, compared with the tree the port was built with | Identical (2751 files) |
+| Code generation from the user's XEX/TU | Passed: the 60,313 generated functions are identical to the tested build |
+| Menu scripts | Passed: the three Lua wrappers are byte-identical to the tested build |
+| Shaders | Passed: 211 of 211; every translated shader and the GLSL package byte-identical to the tested build (early alpha in four, `loopkill` and `do { } while` in the duel-table shaders) |
+| Switch NRO compile and link, SD folder and SHA256 manifest | Passed, with the same build options as the tested NRO |
+| DLC package copied to the SD folder | Passed: byte-identical |
+| Button textures | Drawn by the public tool (geometric drawings); they differ from the file of the tested build |
+| Changing name (with ñ/accents), author and icon, then running `build.bat` again | Passed: only the NRO is relinked (about two minutes); UTF-8 name read back in all 16 language entries |
+| `build.bat --check --only verify,stage,codegen` with no captures (first step of the capture guide) | Passed; a full `--check` without captures stops and names the first missing one |
+| Source audits (`tools/check_clean.py`, `tools/check_includes.py`) | Passed |
+
+The tested build had its shaders built into the NRO; this one puts the same package in
+`deko3d_glsl.bin` next to it, which the game reads first. Copying the new folder over an older
+installation therefore replaces the older shaders.
+
+Problems found and fixed by this test (all present in v1.0.0): the downloaded XenosRecomp lacked this
+port's `do { } while` change, so a build from scratch made duel-table shaders that hang the console
+when a duel starts; the `loopkill` GLSL pass and the early alpha test of the tested build were missing;
+plus the problems of the earlier Magic releases (FFmpeg fork files, undocumented `--thirdparty`
+sources, an MSYS2-only shader tool script, the SDK version taken from this repository's tags, MSYS2
+tools picked from `PATH`, garbled accented names in the NRO).
+
+## Known gaps
+
+- This NRO has not been played on hardware; the development build with the same code, shaders and
+  menu scripts was.
+- The encrypted ZED files still require the 216 runtime captures from a PC run; there is no public
+  way to make them from the original packages alone.
+
+## v1.0.0 (2026-11-17)
+
 
 | Check | Result |
 |---|---|

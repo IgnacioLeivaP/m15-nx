@@ -39,7 +39,8 @@ def _load_fnv_c():
     lib = os.path.join(root, 'out', 'tools', 'fnv64' + ('.dll' if os.name == 'nt' else '.so'))
     if not os.path.exists(lib):
         os.makedirs(os.path.dirname(lib), exist_ok=True)
-        candidates = [os.environ.get('MTG15_LLVM') and os.path.join(os.environ['MTG15_LLVM'], 'bin', 'clang.exe'),
+        candidates = [os.environ.get('MTG15_CLANG'),
+                      os.environ.get('MTG15_LLVM') and os.path.join(os.environ['MTG15_LLVM'], 'bin', 'clang.exe'),
                       os.path.join(root, '..', '_tools', 'llvm', 'bin', 'clang.exe'),
                       shutil.which('clang'), shutil.which('gcc'), shutil.which('cc')]
         for cc in [c for c in candidates if c and os.path.exists(c)]:

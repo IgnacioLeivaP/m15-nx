@@ -82,7 +82,14 @@ desktop.ini
 app/thirdparty/
 # el SDK si va en el repositorio (sdk/), pero sus bibliotecas grandes se bajan con
 # install/fetch_thirdparty.py: si alguna vez se clonan ahi, que no entren
-sdk/thirdparty/FFmpeg/
+sdk/thirdparty/FFmpeg/*
+!sdk/thirdparty/FFmpeg/config.h
+!sdk/thirdparty/FFmpeg/config_switch_aarch64.h
+!sdk/thirdparty/FFmpeg/config_masseffect_wmv3.h
+!sdk/thirdparty/FFmpeg/libavcodec/
+sdk/thirdparty/FFmpeg/libavcodec/*
+!sdk/thirdparty/FFmpeg/libavcodec/fft_template.c
+!sdk/thirdparty/FFmpeg/libavcodec/mdct_template.c
 sdk/thirdparty/catch2/
 sdk/thirdparty/fmt/
 sdk/thirdparty/glslang/
@@ -105,3 +112,9 @@ sdk/thirdparty/xxHash/
 *.ZED
 *.raw
 *.bin
+
+/input/*
+!/input/README.txt
+/output/
+/deps/
+/sdk/thirdparty/.fetched

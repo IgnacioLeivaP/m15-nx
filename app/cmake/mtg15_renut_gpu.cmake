@@ -47,12 +47,12 @@ if(REXGLUE_PLATFORM_SWITCH)
     set(PLUME_DEKO3D ON CACHE BOOL "deko3d back end (Switch)" FORCE)
     set(BANJO_DEKO3D_HOST_SHADERS ON)
     set(BANJO_DEKO3D_SPIRV_CROSS "${CMAKE_SOURCE_DIR}/../out/deko3d_tools/spirv-cross-build/spirv-cross.exe" CACHE FILEPATH
-        "SPIRV-Cross for the deko3d host shaders (tools/deko3d_build_tools.sh)")
+        "SPIRV-Cross for the deko3d host shaders")
     set(BANJO_DEKO3D_UAM "${CMAKE_SOURCE_DIR}/../out/deko3d_tools/uam-build/uam.exe" CACHE FILEPATH
-        "uam (thirdparty/uam built for the PC) for the deko3d host shaders (tools/deko3d_build_tools.sh)")
+        "devkitPro uam for the deko3d host shaders")
     foreach(_mtg15_tool BANJO_DEKO3D_SPIRV_CROSS BANJO_DEKO3D_UAM)
         if(NOT EXISTS "${${_mtg15_tool}}")
-            message(FATAL_ERROR "No ${${_mtg15_tool}}: run tools/deko3d_build_tools.sh first")
+            message(FATAL_ERROR "No ${${_mtg15_tool}}: run the installer shader step first")
         endif()
     endforeach()
     # the reference port (2026-10-20): ON = the files of tools/renut_release_shaders.py (out/renut_switch_release): only the
